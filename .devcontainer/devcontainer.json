@@ -1,0 +1,14 @@
+{
+  "name": "SQL PILOT",
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "app",
+  "workspaceFolder": "/workspaces/sql-pilot",
+  "features": {
+    "ghcr.io/devcontainers/features/java:1": { "version": "25", "installMaven": "true" },
+    "ghcr.io/devcontainers/features/node:1": { "version": "22" }
+  },
+  "forwardPorts": [5173],
+  "portsAttributes": { "5173": { "label": "SQL PILOT", "onAutoForward": "openBrowser" } },
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+  "postAttachCommand": "bash .devcontainer/start.sh"
+}

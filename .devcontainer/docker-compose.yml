@@ -1,0 +1,18 @@
+services:
+  app:
+    image: mcr.microsoft.com/devcontainers/base:ubuntu-24.04
+    command: sleep infinity
+    volumes:
+      - ..:/workspaces/sql-pilot:cached
+    # shares the database container's network, so MySQL is on 127.0.0.1:3306 and is not published anywhere
+    network_mode: service:db
+    depends_on:
+      - db
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: codespace-only-root
+    volumes:
+      - mysql-data:/var/lib/mysql
+volumes:
+  mysql-data:
