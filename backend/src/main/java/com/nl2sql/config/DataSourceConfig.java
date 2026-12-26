@@ -20,7 +20,7 @@ public class DataSourceConfig {
     public DataSource dataSource(DataSourceProperties properties) {
         HikariDataSource ds = properties.initializeDataSourceBuilder().type(HikariDataSource.class).build();
         ds.setPoolName("app-pool");
-        ds.setConnectionTimeout(5000);
+        ds.setConnectionTimeout(30000); // a small free host needs more than 5 s for the TLS handshake
         return ds;
     }
 
@@ -33,7 +33,7 @@ public class DataSourceConfig {
         ds.setPassword(props.readonly().password());
         ds.setReadOnly(true);
         ds.setMaximumPoolSize(4);
-        ds.setConnectionTimeout(5000);
+        ds.setConnectionTimeout(30000); // a small free host needs more than 5 s for the TLS handshake
         return ds;
     }
 }
