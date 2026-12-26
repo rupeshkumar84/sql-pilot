@@ -52,6 +52,7 @@ const post = (path, body) => json(path, { method: 'POST', body: JSON.stringify(b
 export const api = {
   health: () => json('/health'),
   me: () => json('/auth/me'),
+  register: (username, password) => post('/auth/register', { username, password }),
   schema: () => json('/schema'),
   generate: (question) => post('/query/generate', { question }),
   execute: (payload) => post('/query/execute', payload),

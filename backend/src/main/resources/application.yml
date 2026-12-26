@@ -31,7 +31,7 @@ app:
     max-rows: ${QUERY_MAX_ROWS:500}
     timeout-seconds: ${QUERY_TIMEOUT_SECONDS:15}
   schema:
-    exclude-tables: query_history
+    exclude-tables: query_history,app_users
   auth:
     username: ${APP_USERNAME:admin}
     password: ${APP_PASSWORD:admin123}

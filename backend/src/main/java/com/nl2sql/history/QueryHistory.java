@@ -17,6 +17,10 @@ public class QueryHistory {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /** Username of the person who asked; each user only sees their own history. */
+    @Column(length = 100)
+    private String owner;
+
     @Column(nullable = false, length = 500)
     private String question;
 
@@ -49,7 +53,8 @@ public class QueryHistory {
 
     protected QueryHistory() {}
 
-    public QueryHistory(String question, String generatedSql, String mode, String status) {
+    public QueryHistory(String owner, String question, String generatedSql, String mode, String status) {
+        this.owner = owner;
         this.question = question;
         this.generatedSql = generatedSql;
         this.mode = mode;

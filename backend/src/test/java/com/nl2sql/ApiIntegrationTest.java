@@ -39,6 +39,7 @@ class ApiIntegrationTest extends IntegrationTestBase {
 
     @Autowired SchemaService schemaService;
     @Autowired QueryExecutor executor;
+    @Autowired com.nl2sql.user.AppUserRepository users;
 
     private String body(String... kv) throws Exception {
         var m = new java.util.LinkedHashMap<String, Object>();
@@ -127,6 +128,41 @@ class ApiIntegrationTest extends IntegrationTestBase {
                 .andExpect(status().isBadRequest());
         mvc.perform(post("/api/query/generate").with(user()).contentType(MediaType.APPLICATION_JSON)
                 .content(body("question", "x".repeat(600)))).andExpect(status().isBadRequest());
+    }
+
+    // ---------------- accounts ----------------
+    @Test
+    void registeredUserCanSignInAndSeesOnlyOwnHistory() throws Exception {
+        long adminItem = generate("all students").get("historyId").asLong();
+        register("Ravi_1", "my-pass-123").andExpect(status().isCreated()).andExpect(jsonPath("$.username").value("ravi_1"));
+        var ravi = org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors
+                .httpBasic("ravi_1", "my-pass-123");
+
+        String hash = users.findByUsername("ravi_1").orElseThrow().getPasswordHash();
+        assertTrue(hash.startsWith("$2"), "password must be stored as a BCrypt hash");
+        assertFalse(hash.contains("my-pass-123"));
+
+        mvc.perform(get("/api/history").with(ravi)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(delete("/api/history/" + adminItem).with(ravi)).andExpect(status().isNotFound());
+        mvc.perform(post("/api/query/execute").with(ravi).contentType(MediaType.APPLICATION_JSON)
+                        .content(body("historyId", String.valueOf(adminItem), "sql", CSE_SQL, "confirmed", "true")))
+                .andExpect(status().isNotFound());
+        mvc.perform(delete("/api/history").with(ravi)).andExpect(status().isNoContent());
+        mvc.perform(get("/api/history").with(user())).andExpect(jsonPath("$.length()").value(1));
+    }
+
+    @Test
+    void registrationRejectsTakenNamesAndWeakInput() throws Exception {
+        register("meena", "my-pass-123").andExpect(status().isCreated());
+        register("MEENA", "other-pass-123").andExpect(status().isBadRequest());
+        register("tester", "my-pass-123").andExpect(status().isBadRequest());
+        register("short", "1234").andExpect(status().isBadRequest());
+        register("bad:name", "my-pass-123").andExpect(status().isBadRequest());
+    }
+
+    private org.springframework.test.web.servlet.ResultActions register(String name, String password) throws Exception {
+        return mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                .content(body("username", name, "password", password)));
     }
 
     // ---------------- generation ----------------

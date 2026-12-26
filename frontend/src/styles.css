@@ -262,3 +262,14 @@ button.primary:hover:not(:disabled)::after, button.run:hover:not(:disabled)::aft
 @keyframes shimmer { from { background-position:100% 0; } to { background-position:-150% 0; } }
 @media (max-width: 520px) { .hero h1 { font-size:24px; } }
 @media (prefers-reduced-motion: reduce) { .hero::before, .hero .logo.big, .hero em, .content .card, .login-hero, .login-wrap .login { animation:none; } }
+
+/* Sign in / Register switch on the login card */
+.login .tabs { display: flex; gap: 8px; }
+.login .tabs button { flex: 1; justify-content: center; }
+
+/* show / hide password button inside the field */
+.login .pass-box { position: relative; }
+.login .pass-box input { padding-right: 46px; }
+.login .pass-box .eye { position: absolute; top: 50%; right: 4px; transform: translateY(-50%); display: flex; padding: 8px; background: none; border: 0; box-shadow: none; color: var(--muted); cursor: pointer; }
+.login .pass-box .eye:hover { color: var(--ink); background: none; transform: translateY(-50%); }
+.login .field { display: flex; flex-direction: column; gap: 5px; }

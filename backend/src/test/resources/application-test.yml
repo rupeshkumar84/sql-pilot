@@ -21,7 +21,7 @@ app:
     max-rows: 5
     timeout-seconds: 10
   schema:
-    exclude-tables: query_history
+    exclude-tables: query_history,app_users
   auth:
     username: tester
     password: secret

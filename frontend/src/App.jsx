@@ -19,9 +19,29 @@ const EXAMPLES = [
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
 /* ---------------------------------------------------------------- Login */
+function PasswordField({ id, label, value, onChange, autoComplete }) {
+  const [show, setShow] = useState(false);
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <div className="pass-box">
+        <input id={id} type={show ? 'text' : 'password'} value={value} onChange={(e) => onChange(e.target.value)}
+          autoComplete={autoComplete} autoCapitalize="none" spellCheck="false" />
+        <button type="button" className="eye" onClick={() => setShow(!show)}
+          title={show ? 'Hide password' : 'Show password'} aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show}>
+          <Icon name={show ? 'eyeOff' : 'eye'} size={18} />
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function Login({ onLoggedIn }) {
+  const [mode, setMode] = useState('signin'); // 'signin' | 'register'
   const [user, setUser] = useState('');
   const [pass, setPass] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const registering = mode === 'register';
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -29,13 +49,20 @@ function Login({ onLoggedIn }) {
     e.preventDefault();
     setBusy(true);
     setError('');
-    setCredentials(user, pass);
+    if (registering && pass !== confirm) {
+      setError('Passwords do not match');
+      setBusy(false);
+      return;
+    }
     try {
+      clearCredentials();
+      if (registering) await api.register(user.trim(), pass);
+      setCredentials(user.trim(), pass);
       await api.me();
       onLoggedIn();
     } catch (err) {
       clearCredentials();
-      setError(err.status === 401 ? 'Invalid username or password' : err.message);
+      setError(err.status === 401 ? 'Invalid username or password' : err.details?.[0] || err.message);
     } finally {
       setBusy(false);
     }
@@ -52,11 +79,25 @@ function Login({ onLoggedIn }) {
       <form className="card login" onSubmit={submit}>
         <div className="brand"><span className="logo"><Icon name="logo" size={18} /></span> SQL PILOT</div>
         <p className="muted">Ask your database in plain English</p>
-        <p className="muted">Sign in to continue</p>
-        <label>Username<input value={user} onChange={(e) => setUser(e.target.value)} autoFocus /></label>
-        <label>Password<input type="password" value={pass} onChange={(e) => setPass(e.target.value)} /></label>
+        <div className="tabs">
+          {[['signin', 'Sign in'], ['register', 'Register']].map(([m, label]) => (
+            <button key={m} type="button" className={mode === m ? 'primary' : ''} aria-pressed={mode === m}
+              onClick={() => { setMode(m); setError(''); setConfirm(''); }}>{label}</button>
+          ))}
+        </div>
+        <label>Username<input value={user} onChange={(e) => setUser(e.target.value)} autoFocus autoComplete="username" autoCapitalize="none" /></label>
+        <PasswordField key={`pass-${mode}`} id="password" label="Password" value={pass} onChange={setPass}
+          autoComplete={registering ? 'new-password' : 'current-password'} />
+        {registering && (
+          <>
+            <PasswordField id="confirm-password" label="Confirm password" value={confirm} onChange={setConfirm} autoComplete="new-password" />
+            <p className="muted small">Username: 3–30 letters, numbers, _ or . — Password: at least 8 characters.</p>
+          </>
+        )}
         {error && <div className="alert error">{error}</div>}
-        <button className="primary" disabled={busy || !user || !pass}>{busy ? 'Signing in…' : 'Sign in'}</button>
+        <button className="primary" disabled={busy || !user || !pass || (registering && !confirm)}>
+          {busy ? 'Please wait…' : registering ? 'Create account' : 'Sign in'}
+        </button>
       </form>
     </div>
   );
@@ -93,7 +134,7 @@ function SchemaTree({ schema }) {
   ));
 }
 
-function Sidebar({ open, schema, history, onRestore, onDelete, onClear, onRefresh, onLogout }) {
+function Sidebar({ username, open, schema, history, onRestore, onDelete, onClear, onRefresh, onLogout }) {
   return (
     <aside className={`sidebar ${open ? 'open' : ''}`}>
       <div className="brand"><span className="logo"><Icon name="logo" size={18} /></span> SQL PILOT</div>
@@ -133,8 +174,8 @@ function Sidebar({ open, schema, history, onRestore, onDelete, onClear, onRefres
       </div>
 
       <div className="user">
-        <span className="avatar">A</span>
-        <div><b>admin</b><span className="muted small">Signed in</span></div>
+        <span className="avatar">{username.charAt(0).toUpperCase()}</span>
+        <div><b>{username}</b><span className="muted small">Signed in</span></div>
         <button className="icon" title="Sign out" onClick={onLogout}><Icon name="logout" /></button>
       </div>
     </aside>
@@ -187,6 +228,7 @@ function ResultChart({ chart }) {
 /* ---------------------------------------------------------------- App */
 export default function App() {
   const [authed, setAuthed] = useState(hasAuth());
+  const [username, setUsername] = useState('');
   const [health, setHealth] = useState(null);
   const [healthError, setHealthError] = useState('');
 
@@ -206,6 +248,15 @@ export default function App() {
   const logout = useCallback(() => {
     clearCredentials();
     setAuthed(false);
+    // Do not leave one user's work on screen for the next person.
+    recognition.current?.abort();
+    setUsername('');
+    setQuestion('');
+    setSql('');
+    setGen(null);
+    setResult(null);
+    setError(null);
+    setHistory([]);
   }, []);
 
   const guard = useCallback((err) => {
@@ -236,6 +287,7 @@ export default function App() {
   useEffect(() => {
     if (!authed) return;
     loadHistory();
+    api.me().then((u) => setUsername(u.username)).catch(guard);
     api.schema().then(setSchema).catch(guard);
   }, [authed, loadHistory, guard]);
 
@@ -360,6 +412,7 @@ export default function App() {
   return (
     <div className="app">
       <Sidebar
+        username={username}
         open={menuOpen}
         schema={schema}
         history={history}

@@ -39,11 +39,11 @@ public class QueryService {
     }
 
     // ---------- Step 5-8: generate ----------
-    public GenerateResponse generate(String question) {
+    public GenerateResponse generate(String question, String owner) {
         String sql = generator.generate(question);
 
         ValidationResult v = validator.validate(sql, schemaService.tableNames(), schemaService.databaseName());
-        QueryHistory h = new QueryHistory(question, sql, "AUTO", v.valid() ? "GENERATED" : "REJECTED");
+        QueryHistory h = new QueryHistory(owner, question, sql, "AUTO", v.valid() ? "GENERATED" : "REJECTED");
         if (!v.valid()) {
             h.setErrorMessage(String.join("; ", v.errors()));
         }
@@ -52,17 +52,17 @@ public class QueryService {
     }
 
     // ---------- Step 9-12: execute after explicit confirmation ----------
-    public ExecuteResponse execute(ExecuteRequest req) {
+    public ExecuteResponse execute(ExecuteRequest req, String owner) {
         if (!req.confirmed()) {
             throw new BadRequestException("Execution must be explicitly confirmed by the user (confirmed=true).");
         }
         QueryHistory h;
         if (req.historyId() != null) {
-            h = history.findById(req.historyId())
+            h = history.findByIdAndOwner(req.historyId(), owner)
                     .orElseThrow(() -> new NotFoundException("History entry " + req.historyId() + " not found"));
         } else {
             String q = req.question() == null || req.question().isBlank() ? "(manually written SQL)" : req.question();
-            h = new QueryHistory(q, req.sql(), "MANUAL", "GENERATED");
+            h = new QueryHistory(owner, q, req.sql(), "MANUAL", "GENERATED");
         }
 
         ValidationResult v = validator.validate(req.sql(), schemaService.tableNames(), schemaService.databaseName());
@@ -95,16 +95,17 @@ public class QueryService {
     }
 
     // ---------- history ----------
-    public List<HistoryItem> recentHistory() {
-        return history.findTop50ByOrderByCreatedAtDesc().stream().map(QueryHistory::toItem).toList();
+    public List<HistoryItem> recentHistory(String owner) {
+        return history.findTop50ByOwnerOrderByCreatedAtDesc(owner).stream().map(QueryHistory::toItem).toList();
     }
 
-    public void deleteHistory(Long id) {
-        if (!history.existsById(id)) throw new NotFoundException("History entry " + id + " not found");
-        history.deleteById(id);
+    public void deleteHistory(Long id, String owner) {
+        QueryHistory h = history.findByIdAndOwner(id, owner)
+                .orElseThrow(() -> new NotFoundException("History entry " + id + " not found"));
+        history.delete(h);
     }
 
-    public void clearHistory() {
-        history.deleteAll();
+    public void clearHistory(String owner) {
+        history.deleteByOwner(owner);
     }
 }
