@@ -273,3 +273,7 @@ button.primary:hover:not(:disabled)::after, button.run:hover:not(:disabled)::aft
 .login .pass-box .eye { position: absolute; top: 50%; right: 4px; transform: translateY(-50%); display: flex; padding: 8px; background: none; border: 0; box-shadow: none; color: var(--muted); cursor: pointer; }
 .login .pass-box .eye:hover { color: var(--ink); background: none; transform: translateY(-50%); }
 .login .field { display: flex; flex-direction: column; gap: 5px; }
+
+/* long email addresses in the sidebar */
+.user .who { min-width: 0; flex: 1; }
+.user .who b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

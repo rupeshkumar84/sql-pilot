@@ -32,7 +32,7 @@ public class UserService {
             throw new BadRequestException("Password is too long");
         }
         if (name.equalsIgnoreCase(adminName) || users.existsByUsername(name)) {
-            throw new BadRequestException("This username is already taken");
+            throw new BadRequestException("This username or email is already registered");
         }
         if (users.count() >= MAX_USERS) {
             throw new BadRequestException("Registration is closed: the account limit has been reached");
@@ -40,7 +40,7 @@ public class UserService {
         try {
             users.save(new AppUser(name, encoder.encode(password)));
         } catch (DataIntegrityViolationException e) {
-            throw new BadRequestException("This username is already taken");
+            throw new BadRequestException("This username or email is already registered");
         }
         return name;
     }

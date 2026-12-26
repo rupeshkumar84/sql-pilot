@@ -160,6 +160,16 @@ class ApiIntegrationTest extends IntegrationTestBase {
         register("bad:name", "my-pass-123").andExpect(status().isBadRequest());
     }
 
+    @Test
+    void userCanRegisterAndSignInWithEmail() throws Exception {
+        register("Asha.K@Example.com", "my-pass-123").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.username").value("asha.k@example.com"));
+        mvc.perform(get("/api/auth/me").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors
+                        .httpBasic("ASHA.K@example.com", "my-pass-123")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.username").value("asha.k@example.com"));
+        register("not-an@email", "my-pass-123").andExpect(status().isBadRequest());
+    }
+
     private org.springframework.test.web.servlet.ResultActions register(String name, String password) throws Exception {
         return mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
                 .content(body("username", name, "password", password)));

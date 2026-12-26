@@ -17,7 +17,9 @@ public final class Dto {
 
     public record RegisterRequest(
             @NotBlank(message = "username must not be empty")
-            @Pattern(regexp = "[A-Za-z0-9_.]{3,30}", message = "Username must be 3-30 letters, numbers, _ or .") String username,
+            @Size(max = 100, message = "Email must be at most 100 characters")
+            @Pattern(regexp = "[A-Za-z0-9_.]{3,30}|[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+",
+                    message = "Enter a valid email, or a username of 3-30 letters, numbers, _ or .") String username,
             @NotBlank(message = "password must not be empty")
             @Size(min = 8, max = 72, message = "Password must be 8 to 72 characters") String password) {}
 

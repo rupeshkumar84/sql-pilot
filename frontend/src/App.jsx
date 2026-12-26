@@ -62,7 +62,7 @@ function Login({ onLoggedIn }) {
       onLoggedIn();
     } catch (err) {
       clearCredentials();
-      setError(err.status === 401 ? 'Invalid username or password' : err.details?.[0] || err.message);
+      setError(err.status === 401 ? 'Invalid email/username or password' : err.details?.[0] || err.message);
     } finally {
       setBusy(false);
     }
@@ -85,13 +85,13 @@ function Login({ onLoggedIn }) {
               onClick={() => { setMode(m); setError(''); setConfirm(''); }}>{label}</button>
           ))}
         </div>
-        <label>Username<input value={user} onChange={(e) => setUser(e.target.value)} autoFocus autoComplete="username" autoCapitalize="none" /></label>
+        <label>Email or username<input value={user} onChange={(e) => setUser(e.target.value)} autoFocus autoComplete="username" autoCapitalize="none" /></label>
         <PasswordField key={`pass-${mode}`} id="password" label="Password" value={pass} onChange={setPass}
           autoComplete={registering ? 'new-password' : 'current-password'} />
         {registering && (
           <>
             <PasswordField id="confirm-password" label="Confirm password" value={confirm} onChange={setConfirm} autoComplete="new-password" />
-            <p className="muted small">Username: 3–30 letters, numbers, _ or . — Password: at least 8 characters.</p>
+            <p className="muted small">Use your email, or a username of 3–30 letters, numbers, _ or . — Password: at least 8 characters.</p>
           </>
         )}
         {error && <div className="alert error">{error}</div>}
@@ -175,7 +175,7 @@ function Sidebar({ username, open, schema, history, onRestore, onDelete, onClear
 
       <div className="user">
         <span className="avatar">{username.charAt(0).toUpperCase()}</span>
-        <div><b>{username}</b><span className="muted small">Signed in</span></div>
+        <div className="who"><b title={username}>{username}</b><span className="muted small">Signed in</span></div>
         <button className="icon" title="Sign out" onClick={onLogout}><Icon name="logout" /></button>
       </div>
     </aside>
