@@ -21,7 +21,8 @@ COPY --from=build /app/target/nl2sql-backend-1.0.0.jar app.jar
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=60 -XX:+UseSerialGC" \
     SERVER_ADDRESS=0.0.0.0 \
     SERVER_PORT=10000 \
-    SERVER_FORWARD_HEADERS_STRATEGY=framework
+    SERVER_FORWARD_HEADERS_STRATEGY=framework \
+    CORS_ALLOWED_ORIGINS=https://sql-pilot-sage.vercel.app
 USER 1000
 EXPOSE 10000
 CMD ["java", "-jar", "app.jar"]
